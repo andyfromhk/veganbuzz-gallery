@@ -1,0 +1,52 @@
+// VeganBuzz Gallery. See README.md for setting it up (npm run setup does it all).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "veganbuzz-gallery",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // The two pages (the client gallery and the admin) are built by Vite into
+  // static files. The Worker answers the API, the media and the admin pages
+  // first; any other address gets the client gallery page.
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/m/*", "/admin", "/admin/*"]
+  },
+
+  // Collections, sets, visitors, favourites, comments and activity.
+  // `npm run setup` creates it and writes its id here.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "veganbuzz-gallery",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // The photos and videos: originals, previews and watermarked previews.
+  // Private: everything is served through the Worker after checking access.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "veganbuzz-gallery" }],
+
+  // Cloudflare Email Service (Workers Paid plan, sending domain onboarded:
+  // veganbuzz.com.au already is, for the tracker).
+  "send_email": [{ "name": "EMAIL" }],
+
+  // Every night at 3am Brisbane time: clear out uploads that never finished.
+  "triggers": { "crons": ["0 17 * * *"] },
+
+  "routes": [{ "pattern": "gallery.veganbuzz.com.au", "custom_domain": true }],
+
+  "vars": {
+    // Where the gallery is reachable (for the links in emails).
+    "PUBLIC_URL": "https://gallery.veganbuzz.com.au",
+    // Emails come from this address (its domain must be onboarded to Email Service).
+    "FROM_EMAIL": "hello@veganbuzz.com.au",
+    "FROM_NAME": "VeganBuzz"
+  }
+  // Secrets (not here, `npm run setup` sets them): ADMIN_PASSWORD (your
+  // login to /admin) and SESSION_SECRET (signs logins and gallery access).
+}
