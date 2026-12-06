@@ -133,6 +133,11 @@ Videos play with the logo laid over them.
 - **Downloads** are the original files, exactly as uploaded. “Download all”
   makes one zip with a folder per set, and starts straight away whatever its
   size (photos and videos don't compress, so it isn't compressed).
+- **Library** (top bar) shows every photo and video from every collection,
+  newest first, grouped by month. A file used in two collections (a proof and
+  its delivery) shows once. The month is the collection's shoot date, or the
+  upload date if it has none. Search by file, collection or client name; open
+  a photo and ⓘ shows which collections it's in, with links to it there.
 - **Closing dates** (Settings → Privacy) end at midnight Brisbane time.
 - **Deleting** a collection deletes its files too, unless another collection
   uses them (a delivery made from favourites shares the proofing's files until

@@ -128,8 +128,27 @@ export interface CollectionSummary {
   eventDate: string | null;
   count: number;
   cover: string | null;
+  /** The cover's focus point, in % across and down. */
+  coverX: number;
+  coverY: number;
   createdAt: string;
   lastViewedAt: string | null;
+}
+
+/** One photo or video in the Library: each file once, however many collections use it. */
+export interface LibraryEntry {
+  item: Item;
+  /** YYYY-MM-DD: the earliest shoot date among the collections it's in, else the day it was uploaded. */
+  day: string;
+  /** Where it is: each collection, and its item and set there. */
+  collections: { id: string; name: string; kind: Kind; itemId: string; setId: string }[];
+}
+
+export interface LibraryPage {
+  entries: LibraryEntry[];
+  /** Only on the first page: how many there are in all. */
+  total: number | null;
+  more: boolean;
 }
 
 export interface CollectionDetail {

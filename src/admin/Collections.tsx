@@ -77,7 +77,9 @@ export function Collections() {
           {shown.map((c) => (
             <li key={c.id}>
               <a class="card" href={`/admin/collections/${c.id}`} onClick={onLink}>
-                <span class="card_cover">{c.cover ? <img src={c.cover} alt="" loading="lazy" /> : <ImageIcon />}</span>
+                <span class="card_cover">
+                  {c.cover ? <img src={c.cover} alt="" loading="lazy" style={{ objectPosition: `${c.coverX}% ${c.coverY}%` }} /> : <ImageIcon />}
+                </span>
                 <span class="card_body">
                   <span class="card_title">{c.name}</span>
                   <span class="card_meta">

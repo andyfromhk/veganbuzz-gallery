@@ -122,6 +122,8 @@ export function summaryOf(row: CollectionRow & { count: number; last_viewed_at: 
     eventDate: row.event_date,
     count: row.count,
     cover,
+    coverX: row.cover_x,
+    coverY: row.cover_y,
     createdAt: row.created_at,
     lastViewedAt: row.last_viewed_at,
   };

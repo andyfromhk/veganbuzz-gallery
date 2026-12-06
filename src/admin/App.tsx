@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api, ApiError } from "../ui/api";
 import { Logout, Refresh } from "../ui/icons";
 import { CollectionPage } from "./CollectionPage";
+import { Library } from "./Library";
 import { Collections } from "./Collections";
 import { navigate, onLink, useLocation } from "./router";
 import { AppSettings } from "./AppSettings";
@@ -33,9 +34,12 @@ export function App() {
 
   const parts = url.pathname.replace(/^\/admin\/?/, "").split("/").filter(Boolean);
   let page;
-  let active: "collections" | "settings" = "collections";
+  let active: "collections" | "library" | "settings" = "collections";
   if (parts[0] === "collections" && parts[1]) page = <CollectionPage key={parts[1]} id={parts[1]} />;
-  else if (parts[0] === "settings") {
+  else if (parts[0] === "library") {
+    page = <Library />;
+    active = "library";
+  } else if (parts[0] === "settings") {
     page = <AppSettings />;
     active = "settings";
   } else page = <Collections />;
@@ -50,6 +54,9 @@ export function App() {
         <nav class="topbar_nav" aria-label="Admin">
           <a href="/admin" onClick={onLink} aria-current={active === "collections" ? "page" : undefined}>
             Collections
+          </a>
+          <a href="/admin/library" onClick={onLink} aria-current={active === "library" ? "page" : undefined}>
+            Library
           </a>
           <a href="/admin/settings" onClick={onLink} aria-current={active === "settings" ? "page" : undefined}>
             Settings
@@ -79,7 +86,7 @@ function WatermarkStatus() {
   if (!job.running || job.total === 0) return null;
   return (
     <span class="topbar_job" title="Making watermarked previews with your latest watermark settings">
-      <Refresh /> Watermarks {job.done} / {job.total}
+      <Refresh /> <span class="topbar_job_label">Watermarks</span> {job.done} / {job.total}
     </span>
   );
 }

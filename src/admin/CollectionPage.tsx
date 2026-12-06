@@ -1,7 +1,7 @@
 // One collection: its header (status, preview, share), the sidebar (sets,
 // settings sections, activity) and the main area.
 
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { CollectionDetail, GallerySet } from "../shared/types";
 import { api } from "../ui/api";
 import { formatDate, plural } from "../ui/format";
@@ -56,6 +56,21 @@ export function CollectionPage({ id }: { id: string }) {
     [id],
   );
 
+  // The sidebar sits right under the header and reaches the bottom of the
+  // window: both need the header's real height, which changes with its content.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const head = headRef.current;
+    if (!root || !head) return;
+    const update = () => root.style.setProperty("--head-h", `${head.getBoundingClientRect().height}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, [Boolean(data)]);
+
   const go = (params: Record<string, string | null>) => {
     const next = new URL(location.href);
     for (const [k, v] of Object.entries(params)) {
@@ -92,8 +107,8 @@ export function CollectionPage({ id }: { id: string }) {
   const cover = data.items.find((i) => i.id === data.coverItemId && i.thumb) ?? data.items.find((i) => i.thumb && i.kind === "image") ?? data.items.find((i) => i.thumb);
 
   return (
-    <div class="collection">
-      <header class="collection_head">
+    <div class="collection" ref={rootRef}>
+      <header class="collection_head" ref={headRef}>
         <a class="icon_button" href="/admin" onClick={onLink} aria-label="Back to collections">
           <ArrowLeft />
         </a>
@@ -113,6 +128,8 @@ export function CollectionPage({ id }: { id: string }) {
         </div>
         <label class="status_select" data-status={data.status}>
           <span class="sr-only">Status</span>
+          {/* The pill is as wide as this text; the menu sits invisibly on top. */}
+          <span aria-hidden="true">{data.status === "published" ? "Published" : "Draft: only you"}</span>
           <select value={data.status} onChange={(e) => patch({ status: e.currentTarget.value as "draft" }).catch(() => {})}>
             <option value="draft">Draft: only you</option>
             <option value="published">Published</option>
@@ -133,7 +150,9 @@ export function CollectionPage({ id }: { id: string }) {
 
       <div class="collection_body">
         <aside class="side">
-          <div class="side_cover">{cover?.thumb ? <img src={cover.thumb} alt="" /> : <ImageIcon />}</div>
+          <div class="side_cover">
+            {cover?.thumb ? <img src={cover.thumb} alt="" style={{ objectPosition: `${data.coverX}% ${data.coverY}%` }} /> : <ImageIcon />}
+          </div>
           <nav class="side_tabs" aria-label="Collection">
             <button type="button" aria-current={tab === "media" ? "page" : undefined} onClick={() => go({ tab: null })} title="Photos and videos">
               <ImageIcon />

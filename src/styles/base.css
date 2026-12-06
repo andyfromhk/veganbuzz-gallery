@@ -258,6 +258,8 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
   background: var(--panel);
+  /* Its own colour: on the navy selection bar it was white on white. */
+  color: var(--text);
   font-size: 0.9375rem;
 }
 
