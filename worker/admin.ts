@@ -3,7 +3,7 @@
 import { Hono, type Context } from "hono";
 import { kindDefaults } from "../src/shared/defaults";
 import { RESERVED_SLUGS, slugify } from "../src/shared/slug";
-import type { ActivityEvent, CollectionDetail, EmailRecord, Kind, Settings, VisitorSummary, WatermarkSettings, EmailSettings } from "../src/shared/types";
+import type { ActivityEvent, CollectionDetail, EmailRecord, Kind, LibraryEntry, LibraryPage, Settings, VisitorSummary, WatermarkSettings, EmailSettings } from "../src/shared/types";
 import { endAdminSession, isAdmin, mediaUrl, samePassword, startAdminSession, type Variant } from "./auth";
 import { collectGarbage, getCollection, getItems, getSets, ITEM_SELECT, summaryOf, type CollectionRow, type ItemRow } from "./db";
 import { serveOriginal, zipResponse } from "./downloads";
@@ -139,6 +139,68 @@ admin.onError((error, c) => {
   if (error instanceof HttpError) return c.json({ error: error.message }, error.status);
   console.error(error);
   return c.json({ error: `Something went wrong: ${(error as Error).message}` }, 500);
+});
+
+// ---------- Library ----------
+
+const LIBRARY_PAGE = 120;
+
+/** Every photo and video, newest first by shoot date (else upload date): each
+ * file once, with the collections it's in. ?q= searches file, collection and
+ * client names; ?offset= pages. */
+admin.get("/library", async (c) => {
+  const offset = Math.max(0, Math.floor(Number(c.req.query("offset")) || 0));
+  const q = (c.req.query("q") ?? "").trim().slice(0, 100);
+  const like = `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+  const where = q
+    ? `AND (a.filename LIKE ? ESCAPE '\\' OR a.id IN (SELECT i2.asset_id FROM items i2 JOIN collections c2 ON c2.id = i2.collection_id
+         WHERE c2.name LIKE ? ESCAPE '\\' OR c2.client_name LIKE ? ESCAPE '\\'))`
+    : "";
+  const params = q ? [like, like, like] : [];
+  const { results } = await c.env.DB.prepare(
+    `SELECT MIN(i.id) AS id, '' AS collection_id, '' AS set_id, a.id AS asset_id, 0 AS position, a.created_at,
+       a.kind, a.filename, a.content_type, a.size, a.crc32, a.width, a.height, a.duration, a.has_preview, a.wm_version, a.status,
+       COALESCE(MIN(c.event_date), substr(a.created_at, 1, 10)) AS day,
+       group_concat(c.id || ':' || i.id || ':' || i.set_id) AS places
+     FROM assets a JOIN items i ON i.asset_id = a.id JOIN collections c ON c.id = i.collection_id
+     WHERE a.status = 'ready' ${where}
+     GROUP BY a.id
+     ORDER BY day DESC, a.created_at DESC, a.id
+     LIMIT ? OFFSET ?`,
+  )
+    .bind(...params, LIBRARY_PAGE + 1, offset)
+    .all<ItemRow & { day: string; places: string }>();
+  const more = results.length > LIBRARY_PAGE;
+  const rows = results.slice(0, LIBRARY_PAGE);
+
+  const names = new Map(
+    (await c.env.DB.prepare("SELECT id, name, kind FROM collections").all<{ id: string; name: string; kind: Kind }>()).results.map((r) => [r.id, r]),
+  );
+  const entries: LibraryEntry[] = await Promise.all(
+    rows.map(async (row) => ({
+      item: await toItem(c.env, row, { scope: "admin", watermark: false, admin: true }),
+      day: row.day,
+      collections: row.places
+        .split(",")
+        .map((place) => {
+          const [id, itemId, setId] = place.split(":");
+          const col = names.get(id);
+          return col ? { id, name: col.name, kind: col.kind, itemId, setId } : null;
+        })
+        .filter((x): x is LibraryEntry["collections"][number] => x !== null),
+    })),
+  );
+
+  let total: number | null = null;
+  if (offset === 0) {
+    const count = await c.env.DB.prepare(
+      `SELECT COUNT(DISTINCT a.id) AS n FROM assets a JOIN items i ON i.asset_id = a.id WHERE a.status = 'ready' ${where}`,
+    )
+      .bind(...params)
+      .first<{ n: number }>();
+    total = count?.n ?? 0;
+  }
+  return c.json({ entries, total, more } satisfies LibraryPage);
 });
 
 admin.post("/collections", async (c) => {

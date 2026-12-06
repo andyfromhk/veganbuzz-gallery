@@ -171,3 +171,9 @@ export const ArrowLeft = (p: P) => (
     <path d="M19 12H5m0 0l6-6m-6 6l6 6" />
   </Svg>
 );
+export const Info = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5M12 7.6v.1" />
+  </Svg>
+);
