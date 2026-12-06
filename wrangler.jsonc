@@ -22,7 +22,7 @@
     {
       "binding": "DB",
       "database_name": "veganbuzz-gallery",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "966ab387-0046-4158-a7fb-f8ef6e682d40",
       "migrations_dir": "migrations"
     }
   ],
